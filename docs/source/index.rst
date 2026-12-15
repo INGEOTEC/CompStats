@@ -293,7 +293,7 @@ Run the test suite:
 
 .. code:: bash
 
-   pytest CompStats
+   pytest src/CompStats
 
 Build the developer reference; the HTML is written to ``docs/build/html/index.html``:
 

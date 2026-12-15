@@ -15,7 +15,7 @@ significance testing between systems.
 
 All project artifacts must be written in English: function/variable names, comments, parameters,
 docstrings, and any other generated text. This is a research project, so code clarity matters —
-follow the existing docstring/comment style shown throughout `CompStats/` (see `metrics.py`'s
+follow the existing docstring/comment style shown throughout `src/CompStats/` (see `metrics.py`'s
 `@metrics_docs` pattern, and the `:param:`/`:type:`/doctest-style docstrings in `interface.py`,
 `bootstrap.py`, `measurements.py`) rather than introducing a different documentation style.
 
@@ -47,20 +47,20 @@ Run the full test suite (this is what VS Code's test explorer and `.vscode/setti
 configured to use, and what CI runs):
 
 ```bash
-pytest CompStats
+pytest src/CompStats
 ```
 
 Run a single test file or test:
 
 ```bash
-pytest CompStats/tests/test_interface.py
-pytest CompStats/tests/test_interface.py::test_Perf_name
+pytest src/CompStats/tests/test_interface.py
+pytest src/CompStats/tests/test_interface.py::test_Perf_name
 ```
 
 Run with coverage (mirrors what CI collects, excluding the `tests` package per `.coveragerc`):
 
 ```bash
-coverage run -m pytest CompStats
+coverage run -m pytest src/CompStats
 coverage report
 ```
 
@@ -71,13 +71,13 @@ Build the Sphinx developer reference (strict: `-n` reports every unresolved cros
 python -m sphinx -n -W --keep-going -b html docs/source docs/build/html
 ```
 
-CI (`.github/workflows/test.yml`) runs `pytest CompStats` on Python 3.11 to 3.15 on Linux, macOS and
+CI (`.github/workflows/test.yml`) runs `pytest src/CompStats` on Python 3.11 to 3.15 on Linux, macOS and
 Windows (the package requires Python 3.11 or later), collects coverage for
 Coveralls, and runs `scripts/check_package_versions.py` (the version gate described below).
 
 ## Releasing
 
-- The version lives in one place: `__version__` in `CompStats/__init__.py`.
+- The version lives in one place: `__version__` in `src/CompStats/__init__.py`.
 - `scripts/check_package_versions.py` (run by CI on every push and pull request) fails unless
   `__version__` is exactly one patch or one minor release ahead of the latest version on PyPI.
 - To release: make sure `__version__` is the version to publish, merge to `main`, then run
@@ -106,7 +106,7 @@ Rules:
   (`CompStats.metrics.<measure>(y_true, y_pred, name=...)`, calling the instance to add a system,
   `.difference()`, `.p_value(correction=...)`, `.plot()`), never the DataFrame functions of
   `CompStats.performance`.
-- `README.md` mirrors `README.rst`, and `LICENSE.txt` is a copy of `LICENSE`. A change to one file of a pair is made to the other in the same commit. `README.rst` remains the file that PyPI shows, and `CompStats/tests/test_docs.py` checks that each pair agrees.
+- `README.md` mirrors `README.rst`, and `LICENSE.txt` is a copy of `LICENSE`. A change to one file of a pair is made to the other in the same commit. `README.rst` remains the file that PyPI shows, and `src/CompStats/tests/test_docs.py` checks that each pair agrees.
 - Preview the user site with live reload, or render it statically into `quarto/_site/`:
 
   ```bash
@@ -116,12 +116,12 @@ Rules:
 
 - Freeze rule: CI never executes notebooks; it renders from the committed `quarto/_freeze/` cache.
   After changing any `quarto/**/*.ipynb`, render locally and commit `quarto/_freeze/` with
-  `git add -A quarto/_freeze` in the same commit. `CompStats/tests/test_docs.py` fails when a
+  `git add -A quarto/_freeze` in the same commit. `src/CompStats/tests/test_docs.py` fails when a
   notebook and its freeze entry disagree.
 - Prose follows the style of the published article: one idea per sentence, relations expressed
   with sentence-initial connectors (However, Therefore, Furthermore, ...) or subordination, a
   colon only before an enumeration or a piece of code, at most a couple of semicolons per page,
-  and no dashes as punctuation. `CompStats/tests/test_docs.py::test_site_prose_style` enforces
+  and no dashes as punctuation. `src/CompStats/tests/test_docs.py::test_site_prose_style` enforces
   the punctuation limits on the user site.
 - Notebooks are edited through `nbformat` (or Jupyter), never by hand-editing the JSON.
 - The Colab-only install cell (a `try`/`except ImportError` block that runs
@@ -131,7 +131,8 @@ Rules:
 ## Architecture
 
 The package is small and organized around one core data flow: raw predictions → bootstrap resampled
-statistic → derived comparisons/plots.
+statistic → derived comparisons/plots. The package uses the `src/` layout (`src/CompStats/`), as
+SoftwareX requires.
 
 - **`bootstrap.py` — `StatisticSamples`**: the foundational primitive. Given a `statistic` callable
   (e.g. `accuracy_score`), it draws `num_samples` bootstrap resamples (with replacement) of the

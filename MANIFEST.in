@@ -1,1 +1,1 @@
-include CompStats/tests/data.csv
+include src/CompStats/tests/data.csv

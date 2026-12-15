@@ -45,6 +45,7 @@ test = ["pytest>=7.0", "packaging"]
 version = {attr = 'CompStats.__version__'}
 
 [tool.setuptools]
+package-dir = {"" = "src"}
 packages = ['CompStats', 'CompStats.tests']
 
 [project.urls]

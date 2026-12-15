@@ -27,7 +27,7 @@ jobs:
       - name: Install package and test dependencies
         run: pip install -e ".[test]"
       - name: Run tests
-        run: pytest CompStats
+        run: pytest src/CompStats
 
   # Coverage is collected once (not per matrix cell) and sent to Coveralls,
   # which the README badge reads. `.coveragerc` omits the tests package.
@@ -43,7 +43,7 @@ jobs:
           pip install -e ".[test]"
           pip install coverage coveralls
       - name: Run tests with coverage
-        run: coverage run -m pytest CompStats
+        run: coverage run -m pytest src/CompStats
       - name: Report
         run: coverage report
       - name: Coveralls

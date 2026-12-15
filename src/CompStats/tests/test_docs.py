@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 DOCS = ROOT / "docs" / "source"
 
 pytestmark = pytest.mark.skipif(
@@ -35,7 +35,7 @@ MODULES = ["bootstrap", "interface", "measurements", "metrics",
 
 def test_every_module_is_documented_exactly_once():
     """Each CompStats module appears in exactly one automodule directive"""
-    stems = sorted(path.stem for path in (ROOT / "CompStats").glob("*.py")
+    stems = sorted(path.stem for path in (ROOT / "src" / "CompStats").glob("*.py")
                    if path.name != "__init__.py")
     documented = []
     for rst in DOCS.glob("*.rst"):

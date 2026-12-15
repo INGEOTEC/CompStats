@@ -19,7 +19,9 @@ import numpy as np
 import seaborn as sns
 import math
 from CompStats.bootstrap import StatisticSamples
-from CompStats.utils import progress_bar
+from CompStats.utils import (progress_bar, hue_style,
+                             EQUIVALENT_COLOR, EQUIVALENT_MARKER,
+                             DIFFERENT_COLOR, DIFFERENT_MARKER)
 from CompStats import measurements
 import matplotlib.pyplot as plt
 from statsmodels.stats.multitest import multipletests
@@ -238,7 +240,7 @@ def plot_difference(statistic_samples: StatisticSamples, CI: float = 0.05,
     set_refline (bool, optional): Whether to set a reference line at x=0. Defaults to True.
     set_title (bool, optional): Whether to set the title of the plot with the best performing algorithm. Defaults to True.
     hue (str or None, optional): Column name for hue encoding. Defaults to 'Significant'.
-    palette (list or None, optional): Colors to use for different hue levels. Defaults to None.
+    palette (dict, list or None, optional): Colors to use for the hue levels. Defaults to None, which draws a difference that is not significant (``False``) as an orange square and a significant one (``True``) as a black cross. ``hue_order`` and ``markers`` can also be given in ``kwargs``.
     ``**kwargs``: Additional keyword arguments passed to the plot_performance function.
 
     Returns:
@@ -268,16 +270,20 @@ def plot_difference(statistic_samples: StatisticSamples, CI: float = 0.05,
                                                       value_name=value_name)
     if hue is not None:
         df2[hue] = True
-    at_least_one = False
     for key, (left, right) in measurements.CI(statistic_samples, alpha=CI).items():
         if left < 0 < right:
             rows = df2[var_name] == key
             df2.loc[rows, hue] = False
-            at_least_one = True
-    if at_least_one and palette is None:
-        palette = ['r', 'b']
-    else:
-        palette = ['b']
+    if hue is not None:
+        # Colour-blind-safe style shared with Difference.plot; a palette,
+        # hue_order or markers given by the user are respected.
+        styles = [(False, EQUIVALENT_COLOR, EQUIVALENT_MARKER),
+                  (True, DIFFERENT_COLOR, DIFFERENT_MARKER)]
+        hue_order, palette, markers = hue_style(
+            styles, df2[hue].unique(), palette=palette,
+            hue_order=kwargs.pop('hue_order', None),
+            markers=kwargs.pop('markers', None))
+        kwargs.update(dict(hue_order=hue_order, markers=markers))
     f_grid = plot_performance(df2, CI=CI, var_name=var_name,
                               value_name=value_name, hue=hue,
                               palette=palette,
@@ -491,6 +497,10 @@ def plot_difference2(diff_dictionary: dict, CI: float = 0.05,
                      **kwargs):
     """Plot the difference in performance with its confidence intervals
 
+    A difference that is not significant (``False``) is an orange square and
+    a significant one (``True``) is a black cross. ``palette``, ``hue_order``
+    and ``markers`` (the last two in ``kwargs``) override those defaults.
+
     >>> from CompStats import performance, difference, plot_difference
     >>> from CompStats.tests.test_performance import DATA
     >>> from sklearn.metrics import f1_score
@@ -508,16 +518,20 @@ def plot_difference2(diff_dictionary: dict, CI: float = 0.05,
                                                       value_name=value_name)
     if hue is not None:
         df2[hue] = True
-    at_least_one = False
     for key, (left, right) in diff_dictionary['CI'].items():
         if left < 0 < right:
             rows = df2[var_name] == key
             df2.loc[rows, hue] = False
-            at_least_one = True
-    if at_least_one and palette is None:
-        palette = ['r', 'b']
-    else:
-        palette = ['b']
+    if hue is not None:
+        # Colour-blind-safe style shared with Difference.plot; a palette,
+        # hue_order or markers given by the user are respected.
+        styles = [(False, EQUIVALENT_COLOR, EQUIVALENT_MARKER),
+                  (True, DIFFERENT_COLOR, DIFFERENT_MARKER)]
+        hue_order, palette, markers = hue_style(
+            styles, df2[hue].unique(), palette=palette,
+            hue_order=kwargs.pop('hue_order', None),
+            markers=kwargs.pop('markers', None))
+        kwargs.update(dict(hue_order=hue_order, markers=markers))
     f_grid = plot_performance(df2, CI=CI, var_name=var_name,
                               value_name=value_name, hue=hue,
                               palette=palette,

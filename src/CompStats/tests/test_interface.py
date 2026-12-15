@@ -20,7 +20,37 @@ from sklearn.naive_bayes import GaussianNB
 from sklearn.datasets import load_iris, load_digits, load_breast_cancer
 from sklearn.model_selection import train_test_split
 import pandas as pd
+from matplotlib.colors import to_hex
 from CompStats.tests.test_performance import DATA
+
+
+def drawn_styles(f_grid):
+    """Set of (marker, colour) of the point markers drawn in every facet"""
+    out = set()
+    for ax in f_grid.axes.flat:
+        for line in ax.lines:
+            if line.get_marker() in (None, 'None', ''):
+                continue
+            if not np.isfinite(np.asarray(line.get_xdata(), dtype=float)).any():
+                continue
+            out.add((line.get_marker(), to_hex(line.get_color())))
+    return out
+
+
+def three_levels_data():
+    """Gold and predictions of a best, a tie and a different system"""
+    y = np.r_[np.zeros(50), np.ones(50)]
+    best = y.copy()
+    tie = y.copy()
+    tie[0] = 1
+    diff = y.copy()
+    diff[:40] = 1
+    return y, best, tie, diff
+
+
+def legend_texts(f_grid):
+    """Texts of the legend of a FacetGrid"""
+    return [t.get_text() for t in f_grid.legend.texts]
 
 
 def test_Perf_name():
@@ -567,3 +597,78 @@ def test_Perf_dataframe_correction_changes_comparison_legend():
     n_different = (uncorrected['Comparison'] == 'Different').sum()
     n_different_corrected = (corrected['Comparison'] == 'Different').sum()
     assert n_different_corrected <= n_different
+
+
+def test_Perf_plot_accessible_style():
+    """Test Perf.plot default colour-blind-safe colours and markers"""
+    from CompStats.interface import Perf
+
+    y, best, tie, diff = three_levels_data()
+    np.random.seed(0)
+    perf = Perf(y, best=best, tie=tie, diff=diff, num_samples=100)
+    levels = set(perf.dataframe(comparison=True)['Comparison'])
+    assert levels == {'Best', 'Equivalent', 'Different'}
+    f_grid = perf.plot()
+    assert drawn_styles(f_grid) == {('o', '#0072b2'), ('s', '#e69f00'),
+                                    ('X', '#000000')}
+    assert legend_texts(f_grid) == ['Best', 'Equivalent', 'Different']
+
+
+def test_Perf_plot_legend_only_present_levels():
+    """Test Perf.plot legend lists only the levels in the data"""
+    from CompStats.interface import Perf
+
+    y, best, _, diff = three_levels_data()
+    np.random.seed(0)
+    perf = Perf(y, best=best, diff=diff, num_samples=100)
+    f_grid = perf.plot()
+    assert legend_texts(f_grid) == ['Best', 'Different']
+
+
+def test_Perf_plot_palette_override():
+    """Test Perf.plot respects a palette given by the user"""
+    from CompStats.interface import Perf
+
+    y, best, tie, diff = three_levels_data()
+    np.random.seed(0)
+    perf = Perf(y, best=best, tie=tie, diff=diff, num_samples=100)
+    f_grid = perf.plot(palette={'Best': '#ff0000', 'Equivalent': '#00ff00',
+                                'Different': '#0000ff'})
+    colours = {c for _, c in drawn_styles(f_grid)}
+    assert colours == {'#ff0000', '#00ff00', '#0000ff'}
+    f_grid = perf.plot(markers=['v', '^', '<'],
+                       hue_order=['Different', 'Equivalent', 'Best'])
+    assert legend_texts(f_grid) == ['Different', 'Equivalent', 'Best']
+    assert {m for m, _ in drawn_styles(f_grid)} == {'v', '^', '<'}
+
+
+def test_Perf_plot_multi_measure_legend_order():
+    """Test Perf.plot legend order with several measures"""
+    from CompStats.interface import Perf
+    from CompStats.metrics import accuracy_score, balanced_accuracy_score
+
+    y, best, tie, diff = three_levels_data()
+    np.random.seed(0)
+    perf = Perf(y, diff=diff, tie=tie, best=best,
+                func=[accuracy_score.measure(),
+                      balanced_accuracy_score.measure()],
+                num_samples=100)
+    f_grid = perf.plot()
+    assert legend_texts(f_grid) == ['Best', 'Equivalent', 'Different']
+    assert drawn_styles(f_grid) == {('o', '#0072b2'), ('s', '#e69f00'),
+                                    ('X', '#000000')}
+
+
+def test_Difference_plot_accessible_style():
+    """Test Difference.plot default colour-blind-safe colours and markers"""
+    from CompStats.interface import Perf
+
+    y, best, tie, diff = three_levels_data()
+    np.random.seed(0)
+    perf = Perf(y, best=best, tie=tie, diff=diff, num_samples=100)
+    f_grid = perf.difference().plot()
+    assert drawn_styles(f_grid) == {('s', '#e69f00'), ('X', '#000000')}
+    assert legend_texts(f_grid) == ['False', 'True']
+    f_grid = perf.difference().plot(palette={False: '#00ff00',
+                                             True: '#0000ff'})
+    assert {c for _, c in drawn_styles(f_grid)} == {'#00ff00', '#0000ff'}

@@ -18,6 +18,59 @@ try:
 except ImportError:
     USE_TQDM = False
 
+#: Colour of the best system (Okabe-Ito blue), safe for colour vision deficiency.
+BEST_COLOR = '#0072B2'
+#: Colour of a system that is not significantly different from the best (Okabe-Ito orange).
+EQUIVALENT_COLOR = '#E69F00'
+#: Colour of a system that is significantly different from the best (black).
+DIFFERENT_COLOR = '#000000'
+#: Marker of the best system.
+BEST_MARKER = 'o'
+#: Marker of a system that is not significantly different from the best.
+EQUIVALENT_MARKER = 's'
+#: Marker of a system that is significantly different from the best.
+DIFFERENT_MARKER = 'X'
+
+
+def hue_style(styles, levels, palette=None, hue_order=None, markers=None):
+    """Return ``(hue_order, palette, markers)`` for seaborn's ``catplot``.
+
+    ``styles`` is a list of ``(level, colour, marker)`` tuples in legend
+    order; ``levels`` are the values of the hue column present in the data.
+    The legend lists only the present levels, in the order of ``styles``,
+    and each level has its own colour and marker, so the plot can be read
+    by people with colour vision deficiency and in greyscale.
+
+    :param styles: Default ``(level, colour, marker)`` triples, in legend order.
+    :type styles: list
+    :param levels: Values of the hue column present in the data.
+    :type levels: list
+    :param palette: Palette given by the user (dict, list or seaborn palette name); returned unchanged when given.
+    :type palette: object
+    :param hue_order: Order of the hue levels given by the user; kept when given.
+    :type hue_order: list
+    :param markers: Markers given by the user; kept when given.
+    :type markers: list
+    :return: The hue order, the palette and the markers.
+    :rtype: tuple
+
+    >>> from CompStats.utils import hue_style, BEST_COLOR, BEST_MARKER
+    >>> from CompStats.utils import DIFFERENT_COLOR, DIFFERENT_MARKER
+    >>> styles = [('Best', BEST_COLOR, BEST_MARKER),
+    ...           ('Different', DIFFERENT_COLOR, DIFFERENT_MARKER)]
+    >>> hue_style(styles, ['Different', 'Best'])
+    (['Best', 'Different'], {'Best': '#0072B2', 'Different': '#000000'}, ['o', 'X'])
+    """
+    present = set(levels)
+    if hue_order is None:
+        hue_order = [level for level, _, _ in styles if level in present]
+    if palette is None:
+        palette = {level: colour for level, colour, _ in styles}
+    if markers is None:
+        marker = {level: mark for level, _, mark in styles}
+        markers = [marker.get(level, 'o') for level in hue_order]
+    return hue_order, palette, markers
+
 
 def progress_bar(arg, use_tqdm: bool = True, **kwargs):
     """Wrap `arg` in a ``tqdm.tqdm`` progress bar.

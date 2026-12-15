@@ -78,6 +78,8 @@ Coveralls, and runs `scripts/check_package_versions.py` (the version gate descri
 ## Releasing
 
 - The version lives in one place: `__version__` in `src/CompStats/__init__.py`.
+- Each release adds a `## <version>` section at the top of `CHANGELOG.md` in the same pull request that
+  sets `__version__`, and `src/CompStats/tests/test_packaging.py` checks that the first section is the current version.
 - `scripts/check_package_versions.py` (run by CI on every push and pull request) fails unless
   `__version__` is exactly one patch or one minor release ahead of the latest version on PyPI.
 - To release: make sure `__version__` is the version to publish, merge to `main`, then run

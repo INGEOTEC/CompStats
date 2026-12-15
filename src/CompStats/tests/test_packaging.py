@@ -160,3 +160,15 @@ def test_manifest_includes_data():
     manifest = (ROOT / "MANIFEST.in").read_text(encoding="utf-8")
     assert "include src/CompStats/tests/data.csv" in manifest
     assert (ROOT / "src" / "CompStats" / "tests" / "data.csv").is_file()
+
+
+def test_changelog_has_current_version():
+    """The first section of CHANGELOG.md is the current version"""
+    import CompStats
+    changelog = ROOT / "CHANGELOG.md"
+    if not changelog.is_file():
+        pytest.skip("needs the repository checkout (CHANGELOG.md)")
+    lines = changelog.read_text(encoding="utf-8").splitlines()
+    headings = [line for line in lines if line.startswith("## ")]
+    assert headings
+    assert headings[0] == f"## {CompStats.__version__}"

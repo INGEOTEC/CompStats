@@ -243,6 +243,18 @@ def test_readme():
                                             "report_level": 2})
 
 
+def test_readme_links_the_examples():
+    """The README links the three pages that hold the examples"""
+    readme = ROOT / "README.rst"
+    if not readme.is_file():
+        pytest.skip("needs the repository checkout (README.rst)")
+    text = readme.read_text(encoding="utf-8")
+    base = "https://ingeotec.github.io/CompStats/pages/"
+    for page in ["sklearn_users", "competition_organizers",
+                 "multiple_testing"]:
+        assert f"{base}{page}.html" in text
+
+
 _URL_RE = re.compile(r"https?://[^\s<>()\]\[`\"']+")
 
 

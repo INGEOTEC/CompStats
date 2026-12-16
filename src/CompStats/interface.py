@@ -22,6 +22,9 @@ from CompStats.utils import progress_bar
 from CompStats import measurements
 from CompStats.measurements import SE, CI
 from CompStats.utils import dataframe
+from CompStats.utils import (hue_style, string_hue, BEST_COLOR, BEST_MARKER,
+                             EQUIVALENT_COLOR, EQUIVALENT_MARKER,
+                             DIFFERENT_COLOR, DIFFERENT_MARKER)
 
 
 class Perf(object):
@@ -477,6 +480,14 @@ class Perf(object):
              **kwargs):
         """plot with seaborn
 
+        By default the systems are drawn with a colour-blind-safe style:
+        the best system is a blue circle, a system that is not significantly
+        different from the best is an orange square and a system that is
+        significantly different is a black cross. The legend always follows
+        that order. ``palette`` (a dict keyed by the legend labels, a list or
+        a seaborn palette name), ``hue_order`` and ``markers`` can be given
+        to override the defaults.
+
         >>> from sklearn.svm import LinearSVC
         >>> from sklearn.ensemble import RandomForestClassifier
         >>> from sklearn.datasets import load_iris
@@ -521,12 +532,15 @@ class Perf(object):
             col_wrap = None
         ci = lambda x: measurements.CI(x, alpha=CI)
         if comparison:
-            kwargs.update(dict(hue=comp_legend))
-            if palette is None:
-                pal = sns.color_palette("Paired")
-                palette = {winner_legend: pal[1],
-                           tie_legend: pal[3],
-                           loser_legend: pal[5]}
+            styles = [(winner_legend, BEST_COLOR, BEST_MARKER),
+                      (tie_legend, EQUIVALENT_COLOR, EQUIVALENT_MARKER),
+                      (loser_legend, DIFFERENT_COLOR, DIFFERENT_MARKER)]
+            hue_order, palette, markers = hue_style(
+                styles, df[comp_legend].unique(), palette=palette,
+                hue_order=kwargs.pop('hue_order', None),
+                markers=kwargs.pop('markers', None))
+            kwargs.update(dict(hue=comp_legend, hue_order=hue_order,
+                               markers=markers))
         f_grid = sns.catplot(df, x=value_name, errorbar=ci,
                              y=alg_legend, col=var_name,
                              kind=kind, linestyle=linestyle,
@@ -911,8 +925,15 @@ class Difference:
              kind: str = 'point', linestyle: str = 'none',
              col_wrap: int = 3, capsize: float = 0.2,
              set_refline: bool = True,
+             palette: object = None,
              **kwargs):
         """Plot
+
+        A system that is not significantly different from the best
+        (``False`` in the legend) is an orange square and a significantly
+        different one (``True``) is a black cross. ``palette`` (a dict keyed
+        by ``False`` and ``True``, a list or a seaborn palette name),
+        ``hue_order`` and ``markers`` can be given to override the defaults.
 
         >>> from sklearn.svm import LinearSVC
         >>> from sklearn.ensemble import RandomForestClassifier
@@ -943,11 +964,22 @@ class Difference:
             var_name = None
             col_wrap = None
         ci = lambda x: measurements.CI(x, alpha=2 * alpha)
+        styles = [(False, EQUIVALENT_COLOR, EQUIVALENT_MARKER),
+                  (True, DIFFERENT_COLOR, DIFFERENT_MARKER)]
+        hue_order, palette, markers = hue_style(
+            styles, df[sig_legend].unique(), palette=palette,
+            hue_order=kwargs.pop('hue_order', None),
+            markers=kwargs.pop('markers', None))
+        # Review fix (issue #61): with a boolean hue seaborn draws a legend
+        # without markers, so the levels are given to it as strings.
+        df, hue_order, palette = string_hue(df, sig_legend, hue_order,
+                                            palette)
         f_grid = sns.catplot(df, x=value_name, errorbar=ci,
                              y=alg_legend, col=var_name,
                              kind=kind, linestyle=linestyle,
                              col_wrap=col_wrap, capsize=capsize,
-                             hue=sig_legend,
+                             hue=sig_legend, hue_order=hue_order,
+                             palette=palette, markers=markers,
                              **kwargs)
         if set_refline:
             f_grid.refline(x=0)

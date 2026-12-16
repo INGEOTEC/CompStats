@@ -47,12 +47,17 @@ def pypi_latest_version(package: str = PACKAGE):
 
 def local_version(package_dir: Path = ROOT) -> str:
     """Return the version ``pyproject.toml`` resolves dynamically, read
-    straight out of the source file its ``attr`` points at (no import)."""
+    straight out of the source file its ``attr`` points at (no import).
+    The ``package-dir`` setting of ``[tool.setuptools]`` is honoured, so
+    both the ``src/`` layout and a flat layout work."""
     with open(package_dir / "pyproject.toml", "rb") as fpt:
         pyproject = tomllib.load(fpt)
-    attr = pyproject["tool"]["setuptools"]["dynamic"]["version"]["attr"]
+    setuptools = pyproject["tool"]["setuptools"]
+    attr = setuptools["dynamic"]["version"]["attr"]
+    source_dir = setuptools.get("package-dir", {}).get("", "")
     module_name, attr_name = attr.rsplit(".", 1)
-    module_path = package_dir / module_name.replace(".", "/") / "__init__.py"
+    module_path = (package_dir / source_dir
+                   / module_name.replace(".", "/") / "__init__.py")
     tree = ast.parse(module_path.read_text(encoding="utf-8"),
                      filename=str(module_path))
     for node in ast.walk(tree):

@@ -18,6 +18,97 @@ try:
 except ImportError:
     USE_TQDM = False
 
+#: Colour of the best system (Okabe-Ito blue), safe for colour vision deficiency.
+BEST_COLOR = '#0072B2'
+#: Colour of a system that is not significantly different from the best (Okabe-Ito orange).
+EQUIVALENT_COLOR = '#E69F00'
+#: Colour of a system that is significantly different from the best (black).
+DIFFERENT_COLOR = '#000000'
+#: Marker of the best system.
+BEST_MARKER = 'o'
+#: Marker of a system that is not significantly different from the best.
+EQUIVALENT_MARKER = 's'
+#: Marker of a system that is significantly different from the best.
+DIFFERENT_MARKER = 'X'
+
+
+def string_hue(data, hue, hue_order, palette):
+    """Return ``(data, hue_order, palette)`` with the levels of ``hue`` as strings.
+
+    Seaborn's ``catplot`` looks the legend handles up by the text of the
+    label, so a boolean hue (as in the difference plots) with a boolean
+    ``hue_order`` produces a legend without markers. This function converts the
+    hue column of a copy of ``data``, the ``hue_order`` and, when it is a dict,
+    the keys of the ``palette`` to strings, so the legend keeps the same labels
+    (``False`` and ``True``) and draws the marker of each level.
+
+    :param data: Long-format data frame that holds the hue column.
+    :type data: pandas.DataFrame
+    :param hue: Name of the hue column.
+    :type hue: str
+    :param hue_order: Order of the hue levels.
+    :type hue_order: list
+    :param palette: Palette; only a dict is converted, any other value is returned unchanged.
+    :type palette: object
+    :return: A copy of ``data``, the hue order and the palette.
+    :rtype: tuple
+
+    >>> import pandas as pd
+    >>> from CompStats.utils import string_hue
+    >>> df = pd.DataFrame({'Significant': [True, False]})
+    >>> df, order, palette = string_hue(df, 'Significant', [False, True],
+    ...                                 {False: 'orange', True: 'black'})
+    >>> order, palette, list(df['Significant'])
+    (['False', 'True'], {'False': 'orange', 'True': 'black'}, ['True', 'False'])
+    """
+    data = data.copy()
+    data[hue] = data[hue].astype(str)
+    if hue_order is not None:
+        hue_order = [str(level) for level in hue_order]
+    if isinstance(palette, dict):
+        palette = {str(level): colour for level, colour in palette.items()}
+    return data, hue_order, palette
+
+
+def hue_style(styles, levels, palette=None, hue_order=None, markers=None):
+    """Return ``(hue_order, palette, markers)`` for seaborn's ``catplot``.
+
+    ``styles`` is a list of ``(level, colour, marker)`` tuples in legend
+    order; ``levels`` are the values of the hue column present in the data.
+    The legend lists only the present levels, in the order of ``styles``,
+    and each level has its own colour and marker, so the plot can be read
+    by people with colour vision deficiency and in greyscale.
+
+    :param styles: Default ``(level, colour, marker)`` triples, in legend order.
+    :type styles: list
+    :param levels: Values of the hue column present in the data.
+    :type levels: list
+    :param palette: Palette given by the user (dict, list or seaborn palette name); returned unchanged when given.
+    :type palette: object
+    :param hue_order: Order of the hue levels given by the user; kept when given.
+    :type hue_order: list
+    :param markers: Markers given by the user; kept when given.
+    :type markers: list
+    :return: The hue order, the palette and the markers.
+    :rtype: tuple
+
+    >>> from CompStats.utils import hue_style, BEST_COLOR, BEST_MARKER
+    >>> from CompStats.utils import DIFFERENT_COLOR, DIFFERENT_MARKER
+    >>> styles = [('Best', BEST_COLOR, BEST_MARKER),
+    ...           ('Different', DIFFERENT_COLOR, DIFFERENT_MARKER)]
+    >>> hue_style(styles, ['Different', 'Best'])
+    (['Best', 'Different'], {'Best': '#0072B2', 'Different': '#000000'}, ['o', 'X'])
+    """
+    present = set(levels)
+    if hue_order is None:
+        hue_order = [level for level, _, _ in styles if level in present]
+    if palette is None:
+        palette = {level: colour for level, colour, _ in styles}
+    if markers is None:
+        marker = {level: mark for level, _, mark in styles}
+        markers = [marker.get(level, 'o') for level in hue_order]
+    return hue_order, palette, markers
+
 
 def progress_bar(arg, use_tqdm: bool = True, **kwargs):
     """Wrap `arg` in a ``tqdm.tqdm`` progress bar.

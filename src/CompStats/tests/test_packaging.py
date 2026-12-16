@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = ROOT / "scripts" / "check_package_versions.py"
 WORKFLOWS = ROOT / ".github" / "workflows"
 # Built from fragments so that this file does not contain the legacy names it checks for.
@@ -90,7 +90,7 @@ def test_workflows():
     assert not (WORKFLOWS / LEGACY_WORKFLOW).exists()
     assert not (WORKFLOWS / "pip.yaml").exists()
     test = (WORKFLOWS / "test.yml").read_text(encoding="utf-8")
-    assert "pytest CompStats" in test
+    assert "pytest src/CompStats" in test
     assert "scripts/check_package_versions.py" in test
     assert LEGACY_RUNNER not in test
     publish = (WORKFLOWS / "publish-pypi.yml").read_text(encoding="utf-8")
@@ -143,3 +143,32 @@ def test_supported_python_versions():
     assert classifiers == set(versions)
     lowest = min(versions, key=lambda item: int(item.split(".")[1]))
     assert data["project"]["requires-python"] == ">=" + lowest
+
+
+def test_src_layout():
+    """The package lives under src/ and nothing is left at the root"""
+    import tomllib
+    assert (ROOT / "src" / "CompStats" / "__init__.py").is_file()
+    assert not (ROOT / "CompStats" / "__init__.py").exists()
+    with open(ROOT / "pyproject.toml", "rb") as fpt:
+        data = tomllib.load(fpt)
+    assert data["tool"]["setuptools"]["package-dir"] == {"": "src"}
+
+
+def test_manifest_includes_data():
+    """The sdist ships the data file used by the tests"""
+    manifest = (ROOT / "MANIFEST.in").read_text(encoding="utf-8")
+    assert "include src/CompStats/tests/data.csv" in manifest
+    assert (ROOT / "src" / "CompStats" / "tests" / "data.csv").is_file()
+
+
+def test_changelog_has_current_version():
+    """The first section of CHANGELOG.md is the current version"""
+    import CompStats
+    changelog = ROOT / "CHANGELOG.md"
+    if not changelog.is_file():
+        pytest.skip("needs the repository checkout (CHANGELOG.md)")
+    lines = changelog.read_text(encoding="utf-8").splitlines()
+    headings = [line for line in lines if line.startswith("## ")]
+    assert headings
+    assert headings[0] == f"## {CompStats.__version__}"

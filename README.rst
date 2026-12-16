@@ -35,6 +35,9 @@ Documentation
 
 - Using the package: https://ingeotec.github.io/CompStats/
 - Extending the package (developer reference): https://ingeotec.github.io/CompStats/dev/
+- Comparing scikit-learn classifiers and regressors: https://ingeotec.github.io/CompStats/pages/sklearn_users.html
+- Ranking the submissions of a competition: https://ingeotec.github.io/CompStats/pages/competition_organizers.html
+- Several performance measures and multiple testing: https://ingeotec.github.io/CompStats/pages/multiple_testing.html
 
 Installation
 ====================================

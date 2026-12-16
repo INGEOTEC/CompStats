@@ -13,7 +13,7 @@ on:
     paths:
       - "quarto/**"
       - "docs/**"
-      - "CompStats/**"
+      - "src/**"
       - "pyproject.toml"
       - ".github/workflows/website.yml"
   push:
@@ -21,7 +21,7 @@ on:
     paths:
       - "quarto/**"
       - "docs/**"
-      - "CompStats/**"
+      - "src/**"
       - "pyproject.toml"
       - ".github/workflows/website.yml"
   workflow_dispatch:

@@ -54,6 +54,50 @@ def test_difference():
     assert isinstance(ins, sns.FacetGrid)
 
 
+def test_plot_difference_palette():
+    """Test plot_difference colour-blind-safe style and user palette"""
+    from matplotlib.colors import to_hex
+    df = pd.read_csv(DATA)
+    perf = performance(df, score=lambda y, hy: f1_score(y, hy, average='weighted'))
+    res = difference(perf)
+
+    def colours(f_grid):
+        return {to_hex(line.get_color()) for ax in f_grid.axes.flat
+                for line in ax.lines
+                if line.get_marker() not in (None, 'None', '')}
+
+    f_grid = plot_difference(res)
+    assert colours(f_grid) <= {'#e69f00', '#000000'}
+    # review fix (issue #61): the legend draws a marker for each level
+    handles = f_grid.legend.legend_handles
+    assert [h.get_marker() for h in handles] in (['s', 'X'], ['X'], ['s'])
+    # regression: a palette given by the user was overwritten
+    pal = {False: '#00ff00', True: '#0000ff'}
+    assert colours(plot_difference(res, palette=pal)) <= {'#00ff00', '#0000ff'}
+    pal = {False: '#00ff00', True: '#0000ff'}
+    f_grid = plot_difference(res, palette=pal, markers=['v', '^'],
+                             hue_order=[False, True])
+    assert f_grid is not None
+
+
+def test_plot_difference2_palette_all_significant():
+    """Test plot_difference2 keeps the user palette when no interval has zero"""
+    from matplotlib.colors import to_hex
+    rng = np.random.default_rng(0)
+    diff = {'diff': {'a': rng.normal(1, 0.1, 100),
+                     'b': rng.normal(2, 0.1, 100)},
+            'CI': {'a': (0.8, 1.2), 'b': (1.8, 2.2)},
+            'best': 'c'}
+    f_grid = plot_difference2(diff, palette={False: '#00ff00',
+                                             True: '#0000ff'})
+    colours = {to_hex(line.get_color()) for ax in f_grid.axes.flat
+               for line in ax.lines
+               if line.get_marker() not in (None, 'None', '')}
+    assert colours == {'#0000ff'}
+    f_grid = plot_difference2(diff)
+    assert [h.get_marker() for h in f_grid.legend.legend_handles] == ['X']
+
+
 def test_all_differences():
     """Test all_differences"""
     df = pd.read_csv(DATA)

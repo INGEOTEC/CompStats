@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[3]
 DOCS = ROOT / "docs" / "source"
 
 pytestmark = pytest.mark.skipif(
@@ -35,7 +35,7 @@ MODULES = ["bootstrap", "interface", "measurements", "metrics",
 
 def test_every_module_is_documented_exactly_once():
     """Each CompStats module appears in exactly one automodule directive"""
-    stems = sorted(path.stem for path in (ROOT / "CompStats").glob("*.py")
+    stems = sorted(path.stem for path in (ROOT / "src" / "CompStats").glob("*.py")
                    if path.name != "__init__.py")
     documented = []
     for rst in DOCS.glob("*.rst"):
@@ -241,6 +241,18 @@ def test_readme():
     core.publish_string(text, writer_name="html",
                         settings_overrides={"halt_level": 2,
                                             "report_level": 2})
+
+
+def test_readme_links_the_examples():
+    """The README links the three pages that hold the examples"""
+    readme = ROOT / "README.rst"
+    if not readme.is_file():
+        pytest.skip("needs the repository checkout (README.rst)")
+    text = readme.read_text(encoding="utf-8")
+    base = "https://ingeotec.github.io/CompStats/pages/"
+    for page in ["sklearn_users", "competition_organizers",
+                 "multiple_testing"]:
+        assert f"{base}{page}.html" in text
 
 
 _URL_RE = re.compile(r"https?://[^\s<>()\]\[`\"']+")

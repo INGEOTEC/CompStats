@@ -22,7 +22,7 @@ from CompStats.utils import progress_bar
 from CompStats import measurements
 from CompStats.measurements import SE, CI
 from CompStats.utils import dataframe
-from CompStats.utils import (hue_style, BEST_COLOR, BEST_MARKER,
+from CompStats.utils import (hue_style, string_hue, BEST_COLOR, BEST_MARKER,
                              EQUIVALENT_COLOR, EQUIVALENT_MARKER,
                              DIFFERENT_COLOR, DIFFERENT_MARKER)
 
@@ -970,6 +970,10 @@ class Difference:
             styles, df[sig_legend].unique(), palette=palette,
             hue_order=kwargs.pop('hue_order', None),
             markers=kwargs.pop('markers', None))
+        # Review fix (issue #61): with a boolean hue seaborn draws a legend
+        # without markers, so the levels are given to it as strings.
+        df, hue_order, palette = string_hue(df, sig_legend, hue_order,
+                                            palette)
         f_grid = sns.catplot(df, x=value_name, errorbar=ci,
                              y=alg_legend, col=var_name,
                              kind=kind, linestyle=linestyle,

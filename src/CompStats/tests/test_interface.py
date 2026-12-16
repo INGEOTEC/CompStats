@@ -48,6 +48,12 @@ def three_levels_data():
     return y, best, tie, diff
 
 
+def legend_markers(f_grid):
+    """Markers of the handles of the legend of a FacetGrid"""
+    return [h.get_marker() if hasattr(h, 'get_marker') else None
+            for h in f_grid.legend.legend_handles]
+
+
 def legend_texts(f_grid):
     """Texts of the legend of a FacetGrid"""
     return [t.get_text() for t in f_grid.legend.texts]
@@ -655,6 +661,7 @@ def test_Perf_plot_multi_measure_legend_order():
                 num_samples=100)
     f_grid = perf.plot()
     assert legend_texts(f_grid) == ['Best', 'Equivalent', 'Different']
+    assert legend_markers(f_grid) == ['o', 's', 'X']
     assert drawn_styles(f_grid) == {('o', '#0072b2'), ('s', '#e69f00'),
                                     ('X', '#000000')}
 
@@ -669,6 +676,8 @@ def test_Difference_plot_accessible_style():
     f_grid = perf.difference().plot()
     assert drawn_styles(f_grid) == {('s', '#e69f00'), ('X', '#000000')}
     assert legend_texts(f_grid) == ['False', 'True']
+    # review fix (issue #61): the legend draws the marker of each level
+    assert legend_markers(f_grid) == ['s', 'X']
     f_grid = perf.difference().plot(palette={False: '#00ff00',
                                              True: '#0000ff'})
     assert {c for _, c in drawn_styles(f_grid)} == {'#00ff00', '#0000ff'}

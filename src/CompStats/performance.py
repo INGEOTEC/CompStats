@@ -19,7 +19,7 @@ import numpy as np
 import seaborn as sns
 import math
 from CompStats.bootstrap import StatisticSamples
-from CompStats.utils import (progress_bar, hue_style,
+from CompStats.utils import (progress_bar, hue_style, string_hue,
                              EQUIVALENT_COLOR, EQUIVALENT_MARKER,
                              DIFFERENT_COLOR, DIFFERENT_MARKER)
 from CompStats import measurements
@@ -283,6 +283,9 @@ def plot_difference(statistic_samples: StatisticSamples, CI: float = 0.05,
             styles, df2[hue].unique(), palette=palette,
             hue_order=kwargs.pop('hue_order', None),
             markers=kwargs.pop('markers', None))
+        # Review fix (issue #61): with a boolean hue seaborn draws a legend
+        # without markers, so the levels are given to it as strings.
+        df2, hue_order, palette = string_hue(df2, hue, hue_order, palette)
         kwargs.update(dict(hue_order=hue_order, markers=markers))
     f_grid = plot_performance(df2, CI=CI, var_name=var_name,
                               value_name=value_name, hue=hue,
@@ -531,6 +534,9 @@ def plot_difference2(diff_dictionary: dict, CI: float = 0.05,
             styles, df2[hue].unique(), palette=palette,
             hue_order=kwargs.pop('hue_order', None),
             markers=kwargs.pop('markers', None))
+        # Review fix (issue #61): with a boolean hue seaborn draws a legend
+        # without markers, so the levels are given to it as strings.
+        df2, hue_order, palette = string_hue(df2, hue, hue_order, palette)
         kwargs.update(dict(hue_order=hue_order, markers=markers))
     f_grid = plot_performance(df2, CI=CI, var_name=var_name,
                               value_name=value_name, hue=hue,

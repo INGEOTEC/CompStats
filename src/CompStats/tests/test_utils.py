@@ -14,7 +14,7 @@
 import numpy as np
 import seaborn as sns
 from matplotlib.colors import to_rgb
-from CompStats.utils import (hue_style, BEST_COLOR, EQUIVALENT_COLOR,
+from CompStats.utils import (hue_style, string_hue, BEST_COLOR, EQUIVALENT_COLOR,
                              DIFFERENT_COLOR, BEST_MARKER,
                              EQUIVALENT_MARKER, DIFFERENT_MARKER)
 
@@ -105,3 +105,17 @@ def test_default_colours_are_cvd_safe():
     for deficiency in MACHADO:
         assert min_distance(new, deficiency) > 0.4
         assert min_distance(old, deficiency) < 0.4
+
+
+def test_string_hue():
+    """Test string_hue converts a boolean hue to strings and keeps the input"""
+    import pandas as pd
+    df = pd.DataFrame({'Significant': [True, False, True]})
+    out, hue_order, palette = string_hue(df, 'Significant', [False, True],
+                                         {False: '#e69f00', True: '#000000'})
+    assert list(out['Significant']) == ['True', 'False', 'True']
+    assert df['Significant'].dtype == bool
+    assert hue_order == ['False', 'True']
+    assert palette == {'False': '#e69f00', 'True': '#000000'}
+    _, hue_order, palette = string_hue(df, 'Significant', None, 'dark')
+    assert hue_order is None and palette == 'dark'

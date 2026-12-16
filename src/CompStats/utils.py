@@ -32,6 +32,44 @@ EQUIVALENT_MARKER = 's'
 DIFFERENT_MARKER = 'X'
 
 
+def string_hue(data, hue, hue_order, palette):
+    """Return ``(data, hue_order, palette)`` with the levels of ``hue`` as strings.
+
+    Seaborn's ``catplot`` looks the legend handles up by the text of the
+    label, so a boolean hue (as in the difference plots) with a boolean
+    ``hue_order`` produces a legend without markers. This function converts the
+    hue column of a copy of ``data``, the ``hue_order`` and, when it is a dict,
+    the keys of the ``palette`` to strings, so the legend keeps the same labels
+    (``False`` and ``True``) and draws the marker of each level.
+
+    :param data: Long-format data frame that holds the hue column.
+    :type data: pandas.DataFrame
+    :param hue: Name of the hue column.
+    :type hue: str
+    :param hue_order: Order of the hue levels.
+    :type hue_order: list
+    :param palette: Palette; only a dict is converted, any other value is returned unchanged.
+    :type palette: object
+    :return: A copy of ``data``, the hue order and the palette.
+    :rtype: tuple
+
+    >>> import pandas as pd
+    >>> from CompStats.utils import string_hue
+    >>> df = pd.DataFrame({'Significant': [True, False]})
+    >>> df, order, palette = string_hue(df, 'Significant', [False, True],
+    ...                                 {False: 'orange', True: 'black'})
+    >>> order, palette, list(df['Significant'])
+    (['False', 'True'], {'False': 'orange', 'True': 'black'}, ['True', 'False'])
+    """
+    data = data.copy()
+    data[hue] = data[hue].astype(str)
+    if hue_order is not None:
+        hue_order = [str(level) for level in hue_order]
+    if isinstance(palette, dict):
+        palette = {str(level): colour for level, colour in palette.items()}
+    return data, hue_order, palette
+
+
 def hue_style(styles, levels, palette=None, hue_order=None, markers=None):
     """Return ``(hue_order, palette, markers)`` for seaborn's ``catplot``.
 
